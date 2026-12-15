@@ -1,0 +1,119 @@
+/* DEKA cozy / Christmas layer — loaded by DekaOS */
+
+.wallpaper-hearth .deka-wallpaper {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 108%, oklch(0.55 0.18 45 / 0.45), transparent 58%),
+    radial-gradient(ellipse at 18% 12%, oklch(0.42 0.12 145 / 0.22), transparent 42%),
+    radial-gradient(ellipse at 88% 18%, oklch(0.5 0.14 25 / 0.18), transparent 40%),
+    radial-gradient(circle at 50% 70%, oklch(0.35 0.08 40 / 0.2), transparent 50%),
+    linear-gradient(165deg, oklch(0.11 0.03 40), oklch(0.08 0.025 25) 45%, oklch(0.07 0.03 145));
+}
+.settings-wallpaper-preview.wallpaper-hearth {
+  background:
+    radial-gradient(ellipse at 50% 100%, oklch(0.55 0.18 45 / 0.5), transparent 55%),
+    linear-gradient(165deg, oklch(0.14 0.03 40), oklch(0.1 0.03 25));
+}
+
+.deka-wallpaper {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+.wallpaper-aurora .deka-wallpaper {
+  background:
+    radial-gradient(ellipse at 16% 16%, oklch(0.58 0.17 25 / 0.24), transparent 42%),
+    radial-gradient(ellipse at 82% 78%, oklch(0.48 0.13 155 / 0.18), transparent 45%),
+    linear-gradient(135deg, oklch(0.10 0.035 260), oklch(0.075 0.025 25) 58%, oklch(0.10 0.04 155));
+}
+.wallpaper-grid .deka-wallpaper {
+  background-image:
+    linear-gradient(oklch(0.8 0.04 80 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.8 0.04 80 / 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 30%, oklch(0.6 0.16 25 / 0.18), transparent 60%),
+    linear-gradient(135deg, oklch(0.10 0.035 260), oklch(0.075 0.025 25));
+  background-size: 28px 28px, 28px 28px, auto, auto;
+}
+.wallpaper-solstice .deka-wallpaper {
+  background:
+    radial-gradient(ellipse at 50% 110%, oklch(0.62 0.15 75 / 0.28), transparent 55%),
+    radial-gradient(ellipse at 80% 10%, oklch(0.5 0.15 155 / 0.2), transparent 45%),
+    linear-gradient(145deg, oklch(0.09 0.035 250), oklch(0.08 0.025 25));
+}
+
+.deka-snow {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.deka-snow span {
+  position: absolute;
+  top: -16px;
+  border-radius: 50%;
+  background: oklch(0.98 0.01 80 / 0.85);
+  box-shadow: 0 0 6px oklch(0.95 0.02 80 / 0.35);
+  animation-name: deka-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.deka-os.reduce-motion .deka-snow span { animation: none; opacity: 0.35; }
+@keyframes deka-snowfall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0.9; }
+  100% { transform: translate3d(12px, calc(100vh + 32px), 0) rotate(120deg); opacity: 0.35; }
+}
+
+.theme-yule {
+  --background: oklch(0.12 0.03 30);
+  --card: oklch(0.17 0.035 35 / 0.92);
+  --popover: oklch(0.16 0.03 35);
+  --primary: oklch(0.62 0.19 25);
+  --primary-foreground: oklch(0.98 0.01 80);
+  --secondary: oklch(0.2 0.03 40);
+  --muted: oklch(0.18 0.025 35);
+  --muted-foreground: oklch(0.78 0.03 70);
+  --border: oklch(0.35 0.05 40 / 0.55);
+  --ring: oklch(0.7 0.12 70);
+  --foreground: oklch(0.94 0.02 80);
+}
+.theme-yule .dock {
+  border-color: oklch(0.55 0.12 45 / 0.35);
+  background: oklch(0.14 0.03 30 / 0.82);
+  box-shadow: 0 12px 40px oklch(0.05 0.02 30 / 0.55), 0 0 0 1px oklch(0.65 0.12 50 / 0.12), inset 0 1px 0 oklch(0.9 0.05 70 / 0.08);
+}
+.theme-yule .desktop-icon { text-shadow: 0 1px 8px oklch(0.1 0.02 30 / 0.8); }
+.theme-yule .status-line { color: oklch(0.82 0.04 70 / 0.9); }
+.theme-swatch-yule {
+  background: linear-gradient(135deg, oklch(0.45 0.14 145), oklch(0.55 0.18 25) 55%, oklch(0.7 0.12 70));
+}
+
+.deka-os .dock {
+  border: 1px solid oklch(0.85 0.04 80 / 0.14);
+  background: oklch(0.12 0.03 40 / 0.78);
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow: 0 14px 48px oklch(0 0 0 / 0.4), inset 0 1px 0 oklch(1 0 0 / 0.06);
+}
+.deka-os .dock-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: oklch(0.9 0.02 80 / 0.85);
+  transition: transform 140ms ease, background 140ms ease, color 140ms ease;
+}
+.deka-os .dock-btn:hover {
+  color: var(--foreground);
+  background: oklch(0.9 0.03 80 / 0.1);
+  transform: translateY(-3px) scale(1.04);
+}
+.deka-os .desktop-icon {
+  backdrop-filter: blur(6px);
+  background: oklch(0.15 0.02 40 / 0.25);
+  border-color: oklch(0.85 0.04 80 / 0.08);
+}
+.deka-os .desktop-icon:hover {
+  background: oklch(0.2 0.03 40 / 0.4);
+  border-color: oklch(0.7 0.1 50 / 0.25);
+}

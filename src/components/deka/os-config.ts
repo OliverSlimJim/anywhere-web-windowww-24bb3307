@@ -1,7 +1,7 @@
 export type AppId = "browser" | "movies" | "notes" | "files" | "terminal" | "calculator" | "settings" | "arcade" | "music" | "calendar" | "gallery" | "html-studio" | "game-library" | "theme-workshop" | "system-monitor" | "goblin-clicker";
 export type AccentName = "cranberry" | "evergreen" | "gold";
-export type WallpaperName = "aurora" | "grid" | "solstice";
-export type ThemeName = "classic" | "vaporwave" | "terminal" | "horror" | "pixel";
+export type WallpaperName = "aurora" | "grid" | "solstice" | "hearth";
+export type ThemeName = "classic" | "vaporwave" | "terminal" | "horror" | "pixel" | "yule";
 
 export type DekaPreferences = {
   userName: string;
@@ -17,11 +17,11 @@ export type DekaPreferences = {
 export const DEFAULT_PREFERENCES: DekaPreferences = {
   userName: "User",
   accent: "cranberry",
-  wallpaper: "aurora",
-  theme: "classic",
+  wallpaper: "hearth",
+  theme: "yule",
   snow: true,
   reduceMotion: false,
-  windowOpacity: 88,
+  windowOpacity: 92,
   chaosMode: false,
 };
 
@@ -33,8 +33,8 @@ export function normalizePreferences(value: unknown): DekaPreferences {
   return {
     userName: typeof candidate.userName === "string" && candidate.userName.trim() ? candidate.userName.slice(0, 24) : DEFAULT_PREFERENCES.userName,
     accent: candidate.accent === "evergreen" || candidate.accent === "gold" ? candidate.accent : "cranberry",
-    wallpaper: candidate.wallpaper === "grid" || candidate.wallpaper === "solstice" ? candidate.wallpaper : "aurora",
-    theme: candidate.theme === "vaporwave" || candidate.theme === "terminal" || candidate.theme === "horror" || candidate.theme === "pixel" ? candidate.theme : "classic",
+    wallpaper: candidate.wallpaper === "grid" || candidate.wallpaper === "solstice" || candidate.wallpaper === "hearth" ? candidate.wallpaper : "aurora",
+    theme: candidate.theme === "vaporwave" || candidate.theme === "terminal" || candidate.theme === "horror" || candidate.theme === "pixel" || candidate.theme === "yule" ? candidate.theme : "classic",
     snow: typeof candidate.snow === "boolean" ? candidate.snow : true,
     reduceMotion: typeof candidate.reduceMotion === "boolean" ? candidate.reduceMotion : false,
     windowOpacity: typeof candidate.windowOpacity === "number" ? Math.min(100, Math.max(45, Math.round(candidate.windowOpacity))) : DEFAULT_PREFERENCES.windowOpacity,
