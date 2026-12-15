@@ -7,11 +7,12 @@ import {
   Loader2,
   Plus,
   RotateCw,
+  ShieldAlert,
   X,
 } from "lucide-react";
 
 import { CHROME_STORE_ENTRY, DIRECT_PREFIX, FORCE_PREFIX, classify, displayAddress, entryUrl } from "@/lib/browser-routing";
-import { shouldLoadDirect } from "@/lib/direct-hosts";
+import { noEmbedReason, resolvePageLoadMode, shouldLoadDirect, type PageLoadMode } from "@/lib/direct-hosts";
 import { ENGINES, HOME_ENTRY, resolveInput, toProxyUrl, unwrapNestedProxy, type Engine } from "@/lib/proxy-url";
 import { YouTubePanel, SoundCloudPanel } from "./MediaPanels";
 import "./browser-chrome.css";
@@ -19,13 +20,9 @@ import "./browser-chrome.css";
 type Bookmark = { url: string; title: string };
 
 const LOADING_MESSAGES = [
-  "Establishing secure channel…",
-  "Routing through hardened proxy…",
-  "Resolving remote host…",
-  "Negotiating TLS…",
+  "Loading…",
+  "Resolving host…",
   "Fetching document…",
-  "Systems armed",
-  "Channel locked",
 ] as const;
 
 type TabInfo = { id: number; entry: string };
@@ -67,7 +64,9 @@ export function Browser() {
 
   const saveBm = (b: Bookmark[]) => {
     setBookmarks(b);
-    try { localStorage.setItem(BM_KEY, JSON.stringify(b)); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(BM_KEY, JSON.stringify(b));
+    } catch { /* ignore */ }
   };
 
   const newTab = (entry = HOME_ENTRY) => {
@@ -89,14 +88,29 @@ export function Browser() {
     <div className="flex h-full flex-col bg-background text-foreground">
       <div className="flex items-end gap-0.5 border-b bg-secondary/40 px-2 pt-1">
         {tabs.map((t) => (
-          <div key={t.id} role="tab" aria-selected={t.id === active} onClick={() => setActive(t.id)} className={`tab-chip ml-1 cursor-pointer ${t.id === active ? "" : "opacity-60 hover:opacity-90"}`}>
+          <div
+            key={t.id}
+            role="tab"
+            aria-selected={t.id === active}
+            onClick={() => setActive(t.id)}
+            className={`tab-chip ml-1 cursor-pointer ${t.id === active ? "" : "opacity-60 hover:opacity-90"}`}
+          >
             <span className="truncate">{titles[t.id] || "New tab"}</span>
-            <button aria-label="Close tab" className="ml-auto rounded p-0.5 hover:bg-secondary" onClick={(e) => { e.stopPropagation(); closeTab(t.id); }}>
+            <button
+              aria-label="Close tab"
+              className="ml-auto rounded p-0.5 hover:bg-secondary"
+              onClick={(e) => {
+                e.stopPropagation();
+                closeTab(t.id);
+              }}
+            >
               <X className="h-3 w-3" />
             </button>
           </div>
         ))}
-        <button aria-label="New tab" className="chrome-btn mb-1 flex-none" onClick={() => newTab()}><Plus className="h-4 w-4" /></button>
+        <button aria-label="New tab" className="chrome-btn mb-1 flex-none" onClick={() => newTab()}>
+          <Plus className="h-4 w-4" />
+        </button>
       </div>
       {tabs.map((t) => (
         <BrowserTab
@@ -118,15 +132,32 @@ export function Browser() {
           <div className="w-full max-w-lg rounded-xl border bg-card p-4" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-lg font-semibold text-foreground">Bookmarks</h2>
-              <button className="chrome-btn" aria-label="Close" onClick={() => setManage(false)}><X className="h-4 w-4" /></button>
+              <button className="chrome-btn" aria-label="Close" onClick={() => setManage(false)}>
+                <X className="h-4 w-4" />
+              </button>
             </div>
             {!bookmarks.length && <p className="text-sm text-muted-foreground">No bookmarks yet.</p>}
             <ul className="max-h-[60vh] space-y-2 overflow-y-auto">
               {bookmarks.map((b, i) => (
                 <li key={i} className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-sm">
                   <span className="min-w-0 flex-1 truncate">{b.title || b.url}</span>
-                  <button className="chrome-btn" aria-label="Open" onClick={() => { newTab(b.url); setManage(false); }}><ArrowRight className="h-4 w-4" /></button>
-                  <button className="chrome-btn" aria-label="Remove" onClick={() => saveBm(bookmarks.filter((_, j) => j !== i))}><X className="h-4 w-4" /></button>
+                  <button
+                    className="chrome-btn"
+                    aria-label="Open"
+                    onClick={() => {
+                      newTab(b.url);
+                      setManage(false);
+                    }}
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    className="chrome-btn"
+                    aria-label="Remove"
+                    onClick={() => saveBm(bookmarks.filter((_, j) => j !== i))}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -137,10 +168,42 @@ export function Browser() {
   );
 }
 
+function SiteBlockedPanel({ url, detail }: { url: string; detail: string }) {
+  return (
+    <div className="grid h-full place-items-center bg-background p-6 text-foreground">
+      <div className="max-w-md rounded-2xl border border-border/70 bg-card p-6 shadow-lg">
+        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-200">
+          <ShieldAlert className="h-5 w-5" />
+        </div>
+        <h2 className="font-display text-lg font-semibold">This page can’t run inside DEKA</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{detail}</p>
+        <p className="mt-3 break-all font-mono text-[11px] text-muted-foreground/90">{url}</p>
+        <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground">
+          <li>• Not a crash or virus warning — the site blocks embedded browsers.</li>
+          <li>• DEKA does not bypass Cloudflare, CAPTCHAs, or frame locks.</li>
+          <li>• YouTube / SoundCloud still use built-in panels when possible.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function BrowserTab({
-  initial, hidden, bookmarks, onBookmarks, onManage, onInfo, onPopup,
+  initial,
+  hidden,
+  bookmarks,
+  onBookmarks,
+  onManage,
+  onInfo,
+  onPopup,
 }: {
-  initial: string; hidden: boolean; bookmarks: Bookmark[]; onBookmarks: (b: Bookmark[]) => void; onManage: () => void; onInfo: (title: string, entry: string) => void; onPopup: (url: string) => void;
+  initial: string;
+  hidden: boolean;
+  bookmarks: Bookmark[];
+  onBookmarks: (b: Bookmark[]) => void;
+  onManage: () => void;
+  onInfo: (title: string, entry: string) => void;
+  onPopup: (url: string) => void;
 }) {
   const [stack, setStack] = useState<string[]>([initial]);
   const [idx, setIdx] = useState(0);
@@ -150,6 +213,8 @@ function BrowserTab({
   const [loadMsg, setLoadMsg] = useState(0);
   const [title, setTitle] = useState("");
   const [frameKey, setFrameKey] = useState(0);
+  /** Runtime block from proxy CF / hard refuse — no iframe. */
+  const [blocked, setBlocked] = useState<{ url: string; detail: string } | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const pending = useRef(false);
   const stackRef = useRef(stack);
@@ -159,30 +224,39 @@ function BrowserTab({
 
   const current = stack[idx] ?? HOME_ENTRY;
   const view = classify(current);
-  const isDirect =
-    current.startsWith(DIRECT_PREFIX) ||
-    (view.kind === "page" && shouldLoadDirect(view.url));
+
+  const pageMode: PageLoadMode | null =
+    view.kind !== "page"
+      ? null
+      : resolvePageLoadMode(view.url, {
+          forceDirect: current.startsWith(DIRECT_PREFIX) || shouldLoadDirect(view.url),
+          forceProxy: current.startsWith(FORCE_PREFIX),
+        });
 
   const openFrame = useCallback((entry: string) => {
     pending.current = true;
+    setBlocked(null);
     setLoading(true);
     setFrameKey((k) => k + 1);
     setAddr(displayAddress(entry));
   }, []);
 
-  const navigate = useCallback((entry: string) => {
-    let e = entry;
-    if (!e.startsWith(FORCE_PREFIX) && !e.startsWith(DIRECT_PREFIX)) {
-      try {
-        const raw = entryUrl(e);
-        if (/^https?:/i.test(raw) && shouldLoadDirect(raw)) e = DIRECT_PREFIX + raw;
-      } catch { /* ignore */ }
-    }
-    const next = [...stackRef.current.slice(0, idxRef.current + 1), e];
-    setStack(next);
-    setIdx(next.length - 1);
-    openFrame(e);
-  }, [openFrame]);
+  const navigate = useCallback(
+    (entry: string) => {
+      let e = entry;
+      if (!e.startsWith(FORCE_PREFIX) && !e.startsWith(DIRECT_PREFIX)) {
+        try {
+          const raw = entryUrl(e);
+          if (/^https?:/i.test(raw) && shouldLoadDirect(raw)) e = DIRECT_PREFIX + raw;
+        } catch { /* ignore */ }
+      }
+      const next = [...stackRef.current.slice(0, idxRef.current + 1), e];
+      setStack(next);
+      setIdx(next.length - 1);
+      openFrame(e);
+    },
+    [openFrame],
+  );
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -205,8 +279,32 @@ function BrowserTab({
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const d = e.data as { __px?: number; url?: string; title?: string; open?: string; direct?: string } | null;
+      const d = e.data as {
+        __px?: number;
+        url?: string;
+        title?: string;
+        open?: string;
+        direct?: string;
+        blocked?: string;
+        reason?: string;
+      } | null;
       if (!d?.__px || e.source !== frameRef.current?.contentWindow) return;
+
+      // Proxy / CF hard block → never leave a blank “unsafe” frame
+      if (typeof d.blocked === "string" && d.blocked) {
+        try {
+          const href = unwrapNestedProxy(d.blocked);
+          setLoading(false);
+          setBlocked({
+            url: href,
+            detail:
+              d.reason ||
+              "Cloudflare or the site refused the request. DEKA will not force this page into a frame.",
+          });
+        } catch { /* ignore */ }
+        return;
+      }
+
       if (typeof d.open === "string" && d.open) {
         try {
           const href = unwrapNestedProxy(d.open);
@@ -214,26 +312,37 @@ function BrowserTab({
         } catch { /* ignore */ }
         return;
       }
+
+      // Auth / challenge handoff: only direct if not a known no-embed host
       if (typeof d.direct === "string" && d.direct) {
         try {
           const href = unwrapNestedProxy(d.direct);
-          if (/^https?:/i.test(href)) {
-            const next = DIRECT_PREFIX + href;
-            const copy = [...stackRef.current];
-            copy[idxRef.current] = next;
-            setStack(copy);
-            setLoading(true);
-            setFrameKey((k) => k + 1);
-            setAddr(href);
+          if (!/^https?:/i.test(href)) return;
+          const mode = resolvePageLoadMode(href, { forceDirect: true });
+          if (mode === "unavailable") {
+            setLoading(false);
+            setBlocked({ url: href, detail: noEmbedReason(href) });
+            return;
           }
+          const next = DIRECT_PREFIX + href;
+          const copy = [...stackRef.current];
+          copy[idxRef.current] = next;
+          setStack(copy);
+          setBlocked(null);
+          setLoading(true);
+          setFrameKey((k) => k + 1);
+          setAddr(href);
         } catch { /* ignore */ }
         return;
       }
+
       if (typeof d.url !== "string") return;
       const destination = unwrapNestedProxy(d.url);
       setLoading(false);
       let host = "";
-      try { host = new URL(destination).hostname; } catch { /* ignore */ }
+      try {
+        host = new URL(destination).hostname;
+      } catch { /* ignore */ }
       setTitle(d.title || host);
       const cur = stackRef.current[idxRef.current] ?? HOME_ENTRY;
       const forced = cur.startsWith(FORCE_PREFIX);
@@ -269,13 +378,21 @@ function BrowserTab({
   }, []);
 
   const tabLabel =
-    view.kind === "home" ? "New tab"
-    : view.kind === "chrome-store" ? "Chrome Web Store"
-    : view.kind === "yt-home" || view.kind === "yt-video" ? "YouTube"
-    : view.kind === "sc-home" || view.kind === "sc-track" || view.kind === "sc-playlist" || view.kind === "sc-artist" ? "SoundCloud"
-    : title || "Loading…";
+    view.kind === "home"
+      ? "New tab"
+      : view.kind === "chrome-store"
+        ? "Chrome Web Store"
+        : view.kind === "yt-home" || view.kind === "yt-video"
+          ? "YouTube"
+          : view.kind === "sc-home" || view.kind === "sc-track" || view.kind === "sc-playlist" || view.kind === "sc-artist"
+            ? "SoundCloud"
+            : blocked
+              ? "Blocked"
+              : title || "Loading…";
 
-  useEffect(() => { onInfo(tabLabel, current); });
+  useEffect(() => {
+    onInfo(tabLabel, current);
+  });
 
   const curUrl = view.kind === "home" || view.kind === "chrome-store" ? "" : entryUrl(current);
   const marked = !!curUrl && bookmarks.some((x) => x.url === curUrl);
@@ -290,56 +407,135 @@ function BrowserTab({
     return () => window.clearInterval(id);
   }, [loading]);
 
+  // Policy: never mount iframe for unavailable hosts
+  const showUnavailable =
+    !!blocked || (view.kind === "page" && pageMode === "unavailable");
+  const showFrame =
+    view.kind === "page" && !showUnavailable && (pageMode === "proxy" || pageMode === "direct");
+
   const frameSrc =
-    view.kind !== "page" ? "about:blank"
-    : isDirect ? view.url
-    : toProxyUrl(view.url);
+    !showFrame || view.kind !== "page"
+      ? "about:blank"
+      : pageMode === "direct"
+        ? view.url
+        : toProxyUrl(view.url);
 
   return (
     <div className={`flex min-h-0 flex-1 flex-col ${hidden ? "hidden" : ""}`}>
       <div className="browser-toolbar flex items-center gap-1 border-b px-2 py-1.5">
-        <button type="button" className="chrome-btn" disabled={idx <= 0} onClick={() => go(-1)} aria-label="Back"><ChevronLeft className="h-4 w-4" /></button>
-        <button type="button" className="chrome-btn" disabled={idx >= stack.length - 1} onClick={() => go(1)} aria-label="Forward"><ChevronRight className="h-4 w-4" /></button>
-        <button type="button" className="chrome-btn" onClick={reload} aria-label="Reload"><RotateCw className="h-4 w-4" /></button>
+        <button type="button" className="chrome-btn" disabled={idx <= 0} onClick={() => go(-1)} aria-label="Back">
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          className="chrome-btn"
+          disabled={idx >= stack.length - 1}
+          onClick={() => go(1)}
+          aria-label="Forward"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+        <button type="button" className="chrome-btn" onClick={reload} aria-label="Reload">
+          <RotateCw className="h-4 w-4" />
+        </button>
         <form onSubmit={submit} className="address-field mx-1 flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border px-3 text-sm">
-          <input value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="Search or enter address" className="min-w-0 flex-1 bg-transparent outline-none" />
+          <input
+            value={addr}
+            onChange={(e) => setAddr(e.target.value)}
+            placeholder="Search or enter address"
+            className="min-w-0 flex-1 bg-transparent outline-none"
+          />
         </form>
-        <select value={engine} onChange={(e) => setEngine(e.target.value as Engine)} className="chrome-btn hidden h-9 text-xs sm:inline-flex" aria-label="Search engine">
-          {Object.keys(ENGINES).map((k) => <option key={k} value={k}>{k}</option>)}
+        <select
+          value={engine}
+          onChange={(e) => setEngine(e.target.value as Engine)}
+          className="chrome-btn hidden h-9 text-xs sm:inline-flex"
+          aria-label="Search engine"
+        >
+          {Object.keys(ENGINES).map((k) => (
+            <option key={k} value={k}>
+              {k}
+            </option>
+          ))}
         </select>
         <button type="button" className="chrome-btn" onClick={toggleMark} aria-label="Bookmark" disabled={!curUrl}>
           <Bookmark className={`h-4 w-4 ${marked ? "fill-primary text-primary" : ""}`} />
         </button>
-        <button type="button" className="chrome-btn" onClick={onManage} aria-label="Bookmarks"><Bookmark className="h-4 w-4 opacity-50" /></button>
+        <button type="button" className="chrome-btn" onClick={onManage} aria-label="Bookmarks">
+          <Bookmark className="h-4 w-4 opacity-50" />
+        </button>
       </div>
       <div className="relative min-h-0 flex-1">
-        {view.kind === "page" && isDirect && (
-          <div className="border-b border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-            <strong className="font-semibold">Direct frame</strong>
-            <span className="opacity-90"> — Auth / protected site: not proxied. Stays in this window (no real-browser tab). Some sites still block embedding.</span>
+        {view.kind === "page" && pageMode === "direct" && !showUnavailable && (
+          <div className="border-b border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
+            <strong className="font-semibold">Direct load</strong>
+            <span className="opacity-90"> — Auth or protected page. Not proxied. Still inside DEKA.</span>
           </div>
         )}
-        {loading && view.kind === "page" && (
+
+        {loading && showFrame && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-background/80 text-sm text-muted-foreground">
-            <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />{LOADING_MESSAGES[loadMsg]}</div>
+            <div className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {LOADING_MESSAGES[loadMsg]}
+            </div>
           </div>
         )}
+
         {view.kind === "home" && (
           <div className="browser-home home-surface flex h-full flex-col items-center justify-center gap-6 p-6">
             <div className="browser-home-frame" aria-hidden="true" />
-            <p className="font-display text-3xl font-bold tracking-tight">DEKA <span className="text-primary">Browser</span></p>
-            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Hardened channel online</p>
+            <p className="font-display text-3xl font-bold tracking-tight">
+              DEKA <span className="text-primary">Browser</span>
+            </p>
+            <p className="max-w-sm text-center text-xs leading-relaxed text-muted-foreground">
+              Hybrid channel: media panels, proxy when useful, and no forced embeds for sites that block them.
+            </p>
           </div>
         )}
-        {view.kind === "chrome-store" && <div className="grid h-full place-items-center text-sm text-muted-foreground">Chrome Web Store panel</div>}
-        {view.kind === "yt-home" && <YouTubePanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />}
-        {view.kind === "yt-video" && <YouTubePanel videoId={view.id} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />}
-        {view.kind === "sc-home" && <SoundCloudPanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />}
-        {view.kind === "sc-track" && <SoundCloudPanel trackUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />}
-        {view.kind === "sc-playlist" && <SoundCloudPanel playlistUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />}
-        {view.kind === "sc-artist" && <SoundCloudPanel artistUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />}
-        {view.kind === "page" && (
-          <iframe key={frameKey} ref={frameRef} src={frameSrc} title="Web page" allow="autoplay; fullscreen; clipboard-write; encrypted-media; picture-in-picture" allowFullScreen onLoad={() => setLoading(false)} sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-presentation" className="h-full w-full border-0" />
+
+        {view.kind === "chrome-store" && (
+          <div className="grid h-full place-items-center text-sm text-muted-foreground">Chrome Web Store panel</div>
+        )}
+
+        {view.kind === "yt-home" && (
+          <YouTubePanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+        {view.kind === "yt-video" && (
+          <YouTubePanel videoId={view.id} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+        {view.kind === "sc-home" && (
+          <SoundCloudPanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+        {view.kind === "sc-track" && (
+          <SoundCloudPanel trackUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+        {view.kind === "sc-playlist" && (
+          <SoundCloudPanel playlistUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+        {view.kind === "sc-artist" && (
+          <SoundCloudPanel artistUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+
+        {showUnavailable && view.kind === "page" && (
+          <SiteBlockedPanel
+            url={blocked?.url || view.url}
+            detail={blocked?.detail || noEmbedReason(view.url)}
+          />
+        )}
+
+        {showFrame && (
+          <iframe
+            key={frameKey}
+            ref={frameRef}
+            src={frameSrc}
+            title="Web page"
+            allow="autoplay; fullscreen; clipboard-write; encrypted-media; picture-in-picture"
+            allowFullScreen
+            onLoad={() => setLoading(false)}
+            sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-presentation"
+            className="h-full w-full border-0"
+          />
         )}
       </div>
     </div>
