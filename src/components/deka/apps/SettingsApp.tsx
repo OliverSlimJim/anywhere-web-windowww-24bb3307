@@ -14,12 +14,14 @@ const themes: Array<{ id: ThemeName; label: string; detail: string }> = [
   { id: "terminal", label: "Terminal", detail: "Green phosphor" },
   { id: "horror", label: "Horror", detail: "Blood-red night" },
   { id: "pixel", label: "Pixel", detail: "Retro arcade" },
+  { id: "yule", label: "Yule", detail: "Cozy Christmas night" },
 ];
 
 const wallpapers: Array<{ id: WallpaperName; label: string }> = [
   { id: "aurora", label: "Aurora" },
   { id: "grid", label: "Night grid" },
   { id: "solstice", label: "Solstice" },
+  { id: "hearth", label: "Hearth (cozy)" },
 ];
 
 export function SettingsApp({ preferences, userName, onChange }: { preferences: DekaPreferences; userName: string; onChange: (next: DekaPreferences) => void }) {

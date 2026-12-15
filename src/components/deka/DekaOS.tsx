@@ -48,6 +48,7 @@ import {
   PREFERENCES_KEY,
   normalizePreferences,
 } from "./os-config";
+import "./deka-cozy.css";
 
 type AppDefinition = {
   id: AppId;
@@ -76,17 +77,26 @@ const APPS: AppDefinition[] = [
 ];
 
 const STATUSES = [
-  "All systems combat-ready",
-  "Hardened desktop online",
-  "Proxy channel locked",
-  "Local storage secured",
-  "Window manager engaged",
-  "Session integrity locked",
-  "Core services armed",
-  "Awaiting command",
-  "Full operational control",
-  "DEKA online — no compromise",
+  "Hearth warm · systems steady",
+  "Snow falling on the desktop",
+  "Cozy channel online",
+  "Lights low · focus high",
+  "Winter session secured",
+  "Quiet night · full control",
+  "Evergreen services online",
+  "Yule mode standing by",
+  "Soft glow · hard shell",
+  "DEKA · stay warm",
 ] as const;
+
+const SNOWFLAKES = Array.from({ length: 36 }, (_, i) => ({
+  id: i,
+  left: `${(i * 17 + 7) % 100}%`,
+  delay: `${(i % 12) * 0.45}s`,
+  duration: `${9 + (i % 7) * 1.4}s`,
+  size: `${2 + (i % 4)}px`,
+  opacity: 0.45 + (i % 5) * 0.1,
+}));
 
 const INITIAL_WINDOWS: Record<AppId, DesktopWindow> = {
   movies: { id: "movies", x: 100, y: 50, width: 920, height: 620, z: 15, open: false, minimized: false, maximized: false },
@@ -109,14 +119,14 @@ const INITIAL_WINDOWS: Record<AppId, DesktopWindow> = {
 
 function BootScreen({ onDone }: { onDone: () => void }) {
   useEffect(() => {
-    const t = window.setTimeout(onDone, 1200);
+    const t = window.setTimeout(onDone, 1400);
     return () => window.clearTimeout(t);
   }, [onDone]);
   return (
     <div className="fixed inset-0 z-[200] grid place-items-center bg-background text-foreground">
       <div className="text-center">
         <p className="font-display text-3xl font-bold tracking-tight">DEKA</p>
-        <p className="mt-2 text-xs uppercase tracking-[0.3em] text-muted-foreground">Systems online</p>
+        <p className="mt-2 text-xs uppercase tracking-[0.3em] text-muted-foreground">Warming the hearth…</p>
       </div>
     </div>
   );
@@ -131,11 +141,6 @@ export function DekaOS() {
   const [statusIdx, setStatusIdx] = useState(0);
   const [preferences, setPreferences] = useState<DekaPreferences>(DEFAULT_PREFERENCES);
   const [pinnedApps] = useState<AppId[]>(["browser", "movies", "files", "notes", "terminal"]);
-  const [locked, setLocked] = useState(false);
-  const [sessionUsername, setSessionUsername] = useState("");
-  const [isGuest, setIsGuest] = useState(false);
-  const [accountIsCloud, setAccountIsCloud] = useState(false);
-  const [sessionPassword, setSessionPassword] = useState("");
 
   useEffect(() => {
     try {
@@ -218,10 +223,31 @@ export function DekaOS() {
   };
 
   return (
-    <div className={`deka-os theme-${preferences.theme} accent-${preferences.accent} wallpaper-${preferences.wallpaper} relative h-full w-full overflow-hidden`} style={{ "--deka-window-opacity": `${preferences.windowOpacity}%` } as CSSProperties}>
+    <div
+      className={`deka-os theme-${preferences.theme} accent-${preferences.accent} wallpaper-${preferences.wallpaper}${preferences.reduceMotion ? " reduce-motion" : ""} relative h-full w-full overflow-hidden`}
+      style={{ "--deka-window-opacity": `${preferences.windowOpacity}%` } as CSSProperties}
+    >
+      <div className="deka-wallpaper" aria-hidden="true" />
+      {preferences.snow && !preferences.reduceMotion && (
+        <div className="deka-snow" aria-hidden="true">
+          {SNOWFLAKES.map((f) => (
+            <span
+              key={f.id}
+              style={{
+                left: f.left,
+                width: f.size,
+                height: f.size,
+                opacity: f.opacity,
+                animationDelay: f.delay,
+                animationDuration: f.duration,
+              }}
+            />
+          ))}
+        </div>
+      )}
       {!booting && (
         <>
-          <div className="desktop-icons absolute left-3 top-3 z-10 flex flex-col gap-2">
+          <div className="desktop-icons absolute left-3 top-12 z-10 flex flex-col gap-2">
             {APPS.slice(0, 8).map((app) => (
               <button key={app.id} type="button" className="desktop-icon" onClick={() => openApp(app.id)}>
                 <app.icon className="h-6 w-6" />
@@ -289,6 +315,7 @@ export function DekaOS() {
           <div className="status-line absolute left-3 right-3 top-2 z-[70] flex items-center justify-between text-[11px] text-muted-foreground">
             <span className="truncate">{STATUSES[statusIdx]}</span>
             <span className="flex items-center gap-2">
+              <Snowflake className="h-3.5 w-3.5 opacity-70" />
               <UserRound className="h-3.5 w-3.5" />
               {preferences.userName}
             </span>
