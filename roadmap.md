@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Fix the undefined window state crash and verify window controls
+
 - [x] Preserve local module bindings while retaining the Kahoot.si router fix
 
 - [ ] Turn the site into DEKA OS with a boot screen, desktop, draggable/resizable windows, app launcher, dock, and quick controls

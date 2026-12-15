@@ -145,7 +145,7 @@ function BrowserTab({
   const [stack, setStack] = useState<string[]>([initial]);
   const [idx, setIdx] = useState(0);
   const [addr, setAddr] = useState("");
-  const [engine, setEngine] = useState<Engine>("google");
+  const [engine, setEngine] = useState<Engine>("bing");
   const [loading, setLoading] = useState(false);
   const [loadMsg, setLoadMsg] = useState(0);
   const [title, setTitle] = useState("");

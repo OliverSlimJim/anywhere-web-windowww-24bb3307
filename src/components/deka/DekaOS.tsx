@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Film,
   Activity,
   Calculator,
@@ -21,10 +21,11 @@ import { Film,
   TerminalSquare,
   UserRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 
 import { Browser } from "@/components/browser/Browser";
-import { OsWindow } from "./OsWindow";
+import { OsWindow, type DesktopWindow } from "./OsWindow";
 import { ArcadeApp } from "./apps/ArcadeApp";
 import { CalculatorApp } from "./apps/CalculatorApp";
 import { CalendarApp } from "./apps/CalendarApp";
@@ -48,23 +49,11 @@ import {
   normalizePreferences,
 } from "./os-config";
 
-type DesktopWindow = {
-  id: AppId;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  z: number;
-  open: boolean;
-  minimized: boolean;
-  maximized: boolean;
-};
-
 type AppDefinition = {
   id: AppId;
   name: string;
   description: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
 };
 
 const APPS: AppDefinition[] = [
@@ -211,11 +200,11 @@ export function DekaOS() {
       case "browser": return <Browser />;
       case "notes": return <NotesApp />;
       case "files": return <FilesApp />;
-      case "terminal": return <TerminalApp />;
+      case "terminal": return <TerminalApp userName={preferences.userName} onOpenApp={openApp} />;
       case "calculator": return <CalculatorApp />;
-      case "settings": return <SettingsApp preferences={preferences} onChange={setPreferences} />;
+      case "settings": return <SettingsApp preferences={preferences} userName={preferences.userName} onChange={setPreferences} />;
       case "arcade": return <ArcadeApp chaosMode={preferences.chaosMode} onSecret={() => undefined} />;
-      case "goblin-clicker": return <GoblinClickerApp />;
+      case "goblin-clicker": return <GoblinClickerApp userName={preferences.userName} />;
       case "movies": return <MoviesApp />;
       case "music": return <MusicApp />;
       case "calendar": return <CalendarApp />;
@@ -229,7 +218,7 @@ export function DekaOS() {
   };
 
   return (
-    <div className={`deka-os theme-${preferences.theme} accent-${preferences.accent} wallpaper-${preferences.wallpaper} relative h-full w-full overflow-hidden`}>
+    <div className={`deka-os theme-${preferences.theme} accent-${preferences.accent} wallpaper-${preferences.wallpaper} relative h-full w-full overflow-hidden`} style={{ "--deka-window-opacity": `${preferences.windowOpacity}%` } as CSSProperties}>
       {!booting && (
         <>
           <div className="desktop-icons absolute left-3 top-3 z-10 flex flex-col gap-2">
@@ -249,20 +238,11 @@ export function DekaOS() {
                 key={app.id}
                 title={app.name}
                 icon={app.icon}
-                x={win.x}
-                y={win.y}
-                width={win.width}
-                height={win.height}
-                z={win.z}
-                minimized={win.minimized}
-                maximized={win.maximized}
-                opacity={preferences.windowOpacity}
+                state={win}
+                active={activeApp === app.id}
                 onFocus={() => focusApp(app.id)}
                 onClose={() => closeApp(app.id)}
-                onMinimize={() => patchWindow(app.id, { minimized: true })}
-                onMaximize={() => patchWindow(app.id, { maximized: !win.maximized })}
-                onMove={(x, y) => patchWindow(app.id, { x, y })}
-                onResize={(width, height) => patchWindow(app.id, { width, height })}
+                onChange={(patch) => patchWindow(app.id, patch)}
               >
                 {renderApp(app.id)}
               </OsWindow>

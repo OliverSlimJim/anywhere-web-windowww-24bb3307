@@ -13,3 +13,4 @@
 - Proxied pages: hosts in DIRECT_HOSTS (client script) are fetched straight from the visitor's browser, not the proxy; why: they block datacenter IPs but allow this site via CORS.
 - Extension packages: parse CRX/ZIP files in the browser, persist them in IndexedDB, and isolate popup widgets in an opaque-origin sandbox; why: web-compatible widgets work without giving popup code access to Slipstream's own data.
 - Desktop shell: DEKA OS owns window management and shared preferences, while each app renders independently inside its window; why: the browser remains fully functional without coupling its navigation state to the desktop.
+- Desktop windows use OsWindow's shared DesktopWindow state and onChange contract; minimized windows stay mounted but hidden so app sessions survive dock restoration.

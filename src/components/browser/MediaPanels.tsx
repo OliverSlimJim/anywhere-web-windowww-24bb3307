@@ -19,7 +19,7 @@ function SearchBox({ initial, placeholder, onSearch }: { initial: string; placeh
   );
 }
 
-function Results({ items, onPlay, activeId, square }: { items: Item[]; onPlay: (item: Item, list: Item[]) => void; activeId?: string; square?: boolean }) {
+function Results({ items, onPlay, activeId, square }: { items: Item[]; onPlay: (item: Item, list: Item[]) => void; activeId?: string | undefined; square?: boolean }) {
   return (
     <div className="grid w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((it) => (
@@ -362,7 +362,7 @@ export function SoundCloudPanel({ trackUrl, playlistUrl, artistUrl, query, onOpe
 }
 
 function ScPlayerBar({ meta, streamUrl, hls, loading, error, playing, onPlayingChange, canPrev, canNext, onPrev, onNext, positionLabel, onOpenArtist, onFallback }: {
-  meta: Item; streamUrl?: string; hls: boolean; loading: boolean; error?: string; playing: boolean; onPlayingChange: (v: boolean) => void;
+  meta: Item; streamUrl?: string | undefined; hls: boolean; loading: boolean; error?: string | undefined; playing: boolean; onPlayingChange: (v: boolean) => void;
   canPrev: boolean; canNext: boolean; onPrev: () => void; onNext: () => void; positionLabel: string; onOpenArtist: () => void; onFallback: () => void;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);

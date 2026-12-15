@@ -122,7 +122,7 @@ export function OsWindow({
       ref={frameRef}
       aria-label={`${title} window`}
       className={`os-window ${active ? "os-window-active" : ""} ${state.maximized ? "os-window-maximized" : ""}`}
-      style={style}
+      style={{ ...style, display: state.minimized ? "none" : "flex" }}
       onPointerDownCapture={onFocus}
     >
       <header
