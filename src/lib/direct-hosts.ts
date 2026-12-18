@@ -45,6 +45,13 @@ export function isAuthUrl(url: string): boolean {
   }
 }
 
+/** Hosts that should skip proxy so first-party cookies / sessions survive. */
+export function isCookieSensitiveHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+  if (h === "tiktok.com" || h.endsWith(".tiktok.com")) return true;
+  return false;
+}
+
 /**
  * Sites that commonly set frame-ancestors / X-Frame-Options so an iframe
  * looks "broken" or like a security failure. We never force-embed these.
@@ -86,7 +93,14 @@ export function isNoEmbedHost(host: string): boolean {
 }
 
 export function shouldLoadDirect(url: string): boolean {
-  return isAuthUrl(url);
+  if (isAuthUrl(url)) return true;
+  try {
+    const host = new URL(url).hostname;
+    if (isCookieSensitiveHost(host)) return true;
+  } catch {
+    /* ignore */
+  }
+  return false;
 }
 
 export type PageLoadMode = "proxy" | "direct" | "unavailable";
@@ -94,7 +108,7 @@ export type PageLoadMode = "proxy" | "direct" | "unavailable";
 /**
  * Decide how a normal web page should load inside Deka.
  * - unavailable: do not create an iframe (site policy / known anti-embed)
- * - direct: iframe to real origin (auth / challenge recovery)
+ * - direct: iframe to real origin (auth / challenge recovery / cookie sites)
  * - proxy: rewrite channel when isolation is needed
  */
 export function resolvePageLoadMode(url: string, opts?: { forceDirect?: boolean; forceProxy?: boolean }): PageLoadMode {
@@ -103,7 +117,7 @@ export function resolvePageLoadMode(url: string, opts?: { forceDirect?: boolean;
     const host = u.hostname;
 
     if (opts?.forceProxy) return "proxy";
-    if (opts?.forceDirect || isAuthUrl(url)) return "direct";
+    if (opts?.forceDirect || isAuthUrl(url) || isCookieSensitiveHost(host)) return "direct";
 
     if (isNoEmbedHost(host)) return "unavailable";
 
