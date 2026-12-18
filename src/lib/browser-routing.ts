@@ -55,7 +55,9 @@ export type View =
   | { kind: "sc-home"; q: string }
   | { kind: "sc-track"; url: string }
   | { kind: "sc-playlist"; url: string }
-  | { kind: "sc-artist"; url: string };
+  | { kind: "sc-artist"; url: string }
+  | { kind: "tt-home"; q: string }
+  | { kind: "tt-video"; id: string };
 
 const SC_RESERVED = new Set([
   "search",
@@ -83,6 +85,27 @@ export function entryUrl(entry: string): string {
   if (entry.startsWith(FORCE_PREFIX)) return entry.slice(FORCE_PREFIX.length);
   if (entry.startsWith(DIRECT_PREFIX)) return entry.slice(DIRECT_PREFIX.length);
   return entry;
+}
+
+/** Extract a TikTok video id from common URL shapes. */
+export function extractTikTokVideoId(href: string): string | null {
+  try {
+    const u = new URL(href);
+    const host = u.hostname.replace(/^www\./, "").toLowerCase();
+    if (!host.endsWith("tiktok.com")) return null;
+    // /@user/video/1234567890
+    const m = u.pathname.match(/\/video\/(\d+)/);
+    if (m?.[1]) return m[1];
+    // /embed/v2/123 or /embed/123
+    const emb = u.pathname.match(/\/embed(?:\/v2)?\/(\d+)/);
+    if (emb?.[1]) return emb[1];
+    // ?item_id= or ?video_id=
+    const q = u.searchParams.get("item_id") || u.searchParams.get("video_id") || u.searchParams.get("id");
+    if (q && /^\d+$/.test(q)) return q;
+  } catch {
+    /* ignore */
+  }
+  return null;
 }
 
 export function classify(entry: string): View {
@@ -129,6 +152,16 @@ export function classify(entry: string): View {
       if (segs.length >= 1 && !SC_RESERVED.has(segs[0] ?? "")) {
         return { kind: "sc-artist", url: `https://soundcloud.com/${segs[0]}` };
       }
+    }
+
+    // TikTok — prefer built-in panel (official embed for videos; search UI for queries)
+    if (host === "tiktok.com" || host === "m.tiktok.com" || host.endsWith(".tiktok.com")) {
+      const vid = extractTikTokVideoId(href);
+      if (vid) return { kind: "tt-video", id: vid };
+      if (u.pathname.startsWith("/search") || u.searchParams.has("q")) {
+        return { kind: "tt-home", q: u.searchParams.get("q") ?? "" };
+      }
+      return { kind: "tt-home", q: "" };
     }
   } catch {
     /* fall through */
