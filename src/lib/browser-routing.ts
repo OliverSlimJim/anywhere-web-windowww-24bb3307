@@ -3,7 +3,7 @@ import { HOME_ENTRY } from "./proxy-url";
 // A history entry is either "about:home", a real URL, or "proxy:<url>"
 // (which forces the normal proxied page instead of the built-in players).
 export const FORCE_PREFIX = "proxy:";
-/** Load this URL in the iframe without proxying (auth / CF hard-block recovery). */
+/** Load this URL in the iframe without proxying (TikTok live site). */
 export const DIRECT_PREFIX = "direct:";
 
 /**
@@ -55,9 +55,7 @@ export type View =
   | { kind: "sc-home"; q: string }
   | { kind: "sc-track"; url: string }
   | { kind: "sc-playlist"; url: string }
-  | { kind: "sc-artist"; url: string }
-  | { kind: "tt-home"; q: string }
-  | { kind: "tt-video"; id: string };
+  | { kind: "sc-artist"; url: string };
 
 const SC_RESERVED = new Set([
   "search",
@@ -87,19 +85,16 @@ export function entryUrl(entry: string): string {
   return entry;
 }
 
-/** Extract a TikTok video id from common URL shapes. */
+/** Extract a TikTok video id from common URL shapes (helpers / future use). */
 export function extractTikTokVideoId(href: string): string | null {
   try {
     const u = new URL(href);
     const host = u.hostname.replace(/^www\./, "").toLowerCase();
     if (!host.endsWith("tiktok.com")) return null;
-    // /@user/video/1234567890
     const m = u.pathname.match(/\/video\/(\d+)/);
     if (m?.[1]) return m[1];
-    // /embed/v2/123 or /embed/123
     const emb = u.pathname.match(/\/embed(?:\/v2)?\/(\d+)/);
     if (emb?.[1]) return emb[1];
-    // ?item_id= or ?video_id=
     const q = u.searchParams.get("item_id") || u.searchParams.get("video_id") || u.searchParams.get("id");
     if (q && /^\d+$/.test(q)) return q;
   } catch {
@@ -154,15 +149,8 @@ export function classify(entry: string): View {
       }
     }
 
-    // TikTok — prefer built-in panel (official embed for videos; search UI for queries)
-    if (host === "tiktok.com" || host === "m.tiktok.com" || host.endsWith(".tiktok.com")) {
-      const vid = extractTikTokVideoId(href);
-      if (vid) return { kind: "tt-video", id: vid };
-      if (u.pathname.startsWith("/search") || u.searchParams.has("q")) {
-        return { kind: "tt-home", q: u.searchParams.get("q") ?? "" };
-      }
-      return { kind: "tt-home", q: "" };
-    }
+    // TikTok is intentionally a normal page — loaded direct so For You / scroll / cookies work.
+    // (A tiny embed-only panel is not the product.)
   } catch {
     /* fall through */
   }
