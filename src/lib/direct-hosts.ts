@@ -1,8 +1,8 @@
 /**
  * Browser routing helpers.
- * Direct iframe loads are disabled. Pages either:
- * - use the proxy channel, or
- * - show an in-OS unavailable panel (auth / no-embed hosts).
+ * - Most pages: proxy channel
+ * - Auth / hard no-embed hosts: unavailable panel (no broken iframe)
+ * - TikTok only: direct origin iframe so feed/scroll/cookies can work
  */
 
 export function isAuthHost(host: string): boolean {
@@ -44,6 +44,12 @@ export function isAuthUrl(url: string): boolean {
   }
 }
 
+/** TikTok needs the real origin for feed scroll + session cookies. Proxy kills that. */
+export function isTikTokHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
+  return h === "tiktok.com" || h.endsWith(".tiktok.com");
+}
+
 /**
  * Sites that commonly set frame-ancestors / X-Frame-Options so an iframe
  * looks "broken" or like a security failure. We never force-embed these.
@@ -83,17 +89,21 @@ export function isNoEmbedHost(host: string): boolean {
   return false;
 }
 
-/** Direct loading is disabled — always false. */
-export function shouldLoadDirect(_url: string): boolean {
-  return false;
+export function shouldLoadDirect(url: string): boolean {
+  try {
+    return isTikTokHost(new URL(url).hostname);
+  } catch {
+    return false;
+  }
 }
 
-export type PageLoadMode = "proxy" | "unavailable";
+export type PageLoadMode = "proxy" | "direct" | "unavailable";
 
 /**
  * Decide how a normal web page should load inside Deka.
- * - unavailable: do not create an iframe (auth / anti-embed)
- * - proxy: rewrite channel only (no direct origin iframe)
+ * - unavailable: auth / known anti-embed (clean panel)
+ * - direct: TikTok only — real site in-frame for scroll/feed/cookies
+ * - proxy: everything else
  */
 export function resolvePageLoadMode(
   url: string,
@@ -103,8 +113,8 @@ export function resolvePageLoadMode(
     const u = new URL(url);
     const host = u.hostname;
 
-    // forceDirect is ignored — direct loading removed
     if (opts?.forceProxy) return "proxy";
+    if (opts?.forceDirect || isTikTokHost(host)) return "direct";
 
     if (isAuthUrl(url) || isNoEmbedHost(host)) return "unavailable";
 
