@@ -13,7 +13,7 @@ import "./deka-cozy.css";
 /** Shell is offline while DEKA moves off this Lovable host. */
 const APPS_OFFLINE = true;
 
-const NEXT_SITE = "Deka.os";
+const NEXT_SITE = "dekaos.io";
 
 const SNOWFLAKES = Array.from({ length: 22 }, (_, i) => ({
   id: i,
