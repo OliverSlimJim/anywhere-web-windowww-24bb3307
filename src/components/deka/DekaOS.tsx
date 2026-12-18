@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Newspaper, Power, Radio } from "lucide-react";
+import { Globe2, Newspaper, Power, Radio } from "lucide-react";
 
 import {
   type DekaPreferences,
@@ -12,6 +12,8 @@ import "./deka-cozy.css";
 
 /** Shell is offline while DEKA moves off this Lovable host. */
 const APPS_OFFLINE = true;
+
+const NEXT_SITE = "Deka.os";
 
 const SNOWFLAKES = Array.from({ length: 22 }, (_, i) => ({
   id: i,
@@ -70,18 +72,30 @@ function NewsBulletin() {
           </div>
         </div>
 
+        <div className="mb-5 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3">
+          <Globe2 className="h-4 w-4 shrink-0 text-primary" />
+          <p className="text-sm text-foreground">
+            <span className="text-muted-foreground">Website:</span>{" "}
+            <span className="font-semibold tracking-wide">{NEXT_SITE}</span>
+            <span className="ml-2 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+              coming soon
+            </span>
+          </p>
+        </div>
+
         <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p className="text-foreground">
             This build is shutting down. Apps on this host are offline.
           </p>
           <p>
-            DEKA OS is moving to a <strong className="text-foreground">better website</strong> —
-            still in the works. The current Lovable-hosted shell got dull and buggy from platform
-            limits and repeated build glitches, so we are not pouring more energy into this copy.
+            DEKA OS is moving to <strong className="text-foreground">{NEXT_SITE}</strong> — still in
+            the works. The current Lovable-hosted shell got dull and buggy from platform limits and
+            repeated build glitches, so we are not pouring more energy into this copy.
           </p>
           <p>
             Expect a cleaner host, fewer random blank screens, and a shell that actually feels like
-            an OS again. No ETA yet — when it is ready, it will not live here.
+            an OS again. No ETA yet — when it is ready, look for{" "}
+            <strong className="text-foreground">{NEXT_SITE}</strong>.
           </p>
         </div>
 
@@ -92,12 +106,12 @@ function NewsBulletin() {
           </li>
           <li className="flex items-start gap-2">
             <Radio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-            <span>This page is the notice board until the next DEKA host is live.</span>
+            <span>This page is the notice board until {NEXT_SITE} is live.</span>
           </li>
         </ul>
 
         <p className="mt-6 text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          Status · migration in progress
+          Status · migration in progress · {NEXT_SITE}
         </p>
       </div>
     </article>
@@ -170,7 +184,7 @@ export function DekaOS() {
             <span className="deka-menubar-item opacity-50">News</span>
             <div className="deka-menubar-right">
               <span className="hidden sm:inline truncate max-w-[16rem] opacity-80">
-                Migration · shell powered down
+                Next · {NEXT_SITE}
               </span>
               <span className="deka-menubar-clock">{clock}</span>
               <span className="deka-menubar-user">{preferences.userName}</span>
