@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ExternalLink, Loader2, Search, TriangleAlert, Video } from "lucide-react";
+import { Loader2, Search, TriangleAlert, Video } from "lucide-react";
 
 import { extractTikTokVideoId } from "@/lib/browser-routing";
 
@@ -12,11 +12,11 @@ type Props = {
 
 /**
  * TikTok inside DEKA:
- * - Video pages use TikTok's official embed (allowed in iframes).
- * - Search stays in-panel; paste a video link or open a result.
- * - Full site tries direct load (cookies) when forced — never proxies TikTok.
+ * - Video pages use TikTok's official embed.
+ * - Search stays in-panel; paste a video link to play.
+ * - No direct full-page loads.
  */
-export function TikTokPanel({ query = "", videoId, onOpen, onFallback }: Props) {
+export function TikTokPanel({ query = "", videoId, onOpen }: Props) {
   const [q, setQ] = useState(query);
   const [paste, setPaste] = useState("");
   const [embedReady, setEmbedReady] = useState(false);
@@ -30,7 +30,6 @@ export function TikTokPanel({ query = "", videoId, onOpen, onFallback }: Props) 
     e.preventDefault();
     const term = q.trim();
     if (!term) return;
-    // Prefer built-in search view
     onOpen(`https://www.tiktok.com/search?q=${encodeURIComponent(term)}`);
   };
 
@@ -68,18 +67,8 @@ export function TikTokPanel({ query = "", videoId, onOpen, onFallback }: Props) 
               onLoad={() => setEmbedReady(true)}
             />
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              className="quick-tile flex-row px-3 py-2 text-xs"
-              onClick={() => onFallback(`https://www.tiktok.com/@_/video/${videoId}`)}
-            >
-              <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-              Try full page (direct · cookies)
-            </button>
-          </div>
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">
-            Official TikTok embed. Full feed / login may still be blocked by TikTok's frame policy.
+          <p className="mt-3 text-center text-[11px] text-muted-foreground">
+            Official TikTok embed. Feed and login stay outside DEKA — no direct page loads.
           </p>
         </div>
       )}
@@ -105,27 +94,18 @@ export function TikTokPanel({ query = "", videoId, onOpen, onFallback }: Props) 
       </form>
 
       {!videoId && (
-        <div className="w-full max-w-2xl space-y-3">
+        <div className="w-full max-w-2xl">
           <div className="flex items-start gap-2 rounded-xl border bg-secondary/50 px-4 py-3 text-sm text-muted-foreground">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <div>
               <p className="font-medium text-foreground">How TikTok works in DEKA</p>
               <ul className="mt-1.5 space-y-1 text-xs leading-relaxed">
-                <li>• Search stays inside DEKA. Paste a video URL to play the official embed.</li>
-                <li>• Full TikTok pages load <strong>direct</strong> (not proxied) so cookies can stick when the network allows it.</li>
-                <li>• DEKA never opens a real-browser tab and does not bypass TikTok security.</li>
+                <li>• Search stays inside DEKA. Paste a video URL for the official embed player.</li>
+                <li>• Full TikTok site / login is not loaded in a frame.</li>
+                <li>• DEKA never opens a real-browser tab.</li>
               </ul>
             </div>
           </div>
-          {q.trim() && (
-            <button
-              type="button"
-              className="quick-tile w-full flex-row justify-center px-3 py-2.5 text-sm"
-              onClick={() => onFallback(`https://www.tiktok.com/search?q=${encodeURIComponent(q.trim())}`)}
-            >
-              Open search as full page (direct)
-            </button>
-          )}
         </div>
       )}
     </div>
