@@ -1,8 +1,8 @@
 /**
- * Hybrid browser routing helpers.
- * - Auth / challenge hosts → direct (no proxy rewrite)
- * - Known no-embed hosts → do not mount an iframe at all (clear in-OS panel)
- * - Everything else may use proxy when link rewriting is needed
+ * Browser routing helpers.
+ * Direct iframe loads are disabled. Pages either:
+ * - use the proxy channel, or
+ * - show an in-OS unavailable panel (auth / no-embed hosts).
  */
 
 export function isAuthHost(host: string): boolean {
@@ -35,7 +35,6 @@ export function isAuthUrl(url: string): boolean {
     if (isAuthHost(u.hostname)) return true;
     const p = u.pathname.toLowerCase();
     if (/\/(oauth2?|authorize|signin|sign-in|login|sso|auth|challenge)\b/i.test(p)) {
-      // Only treat as auth when host already looks like an IdP, or path is explicit oauth.
       if (isAuthHost(u.hostname)) return true;
       if (/\/(oauth2?|authorize)\b/i.test(p)) return true;
     }
@@ -43,13 +42,6 @@ export function isAuthUrl(url: string): boolean {
   } catch {
     return false;
   }
-}
-
-/** Hosts that should skip proxy so first-party cookies / sessions survive. */
-export function isCookieSensitiveHost(host: string): boolean {
-  const h = host.toLowerCase().replace(/^www\./, "").replace(/\.$/, "");
-  if (h === "tiktok.com" || h.endsWith(".tiktok.com")) return true;
-  return false;
 }
 
 /**
@@ -85,41 +77,36 @@ export function isNoEmbedHost(host: string): boolean {
     "nepu.io",
   ]);
   if (exact.has(h)) return true;
-  // Google properties
   if (h === "google.com" || h.endsWith(".google.com") || h.endsWith(".googleusercontent.com")) return true;
   if (h.endsWith(".facebook.com") || h.endsWith(".instagram.com")) return true;
   if (h.endsWith(".apple.com")) return true;
   return false;
 }
 
-export function shouldLoadDirect(url: string): boolean {
-  if (isAuthUrl(url)) return true;
-  try {
-    const host = new URL(url).hostname;
-    if (isCookieSensitiveHost(host)) return true;
-  } catch {
-    /* ignore */
-  }
+/** Direct loading is disabled — always false. */
+export function shouldLoadDirect(_url: string): boolean {
   return false;
 }
 
-export type PageLoadMode = "proxy" | "direct" | "unavailable";
+export type PageLoadMode = "proxy" | "unavailable";
 
 /**
  * Decide how a normal web page should load inside Deka.
- * - unavailable: do not create an iframe (site policy / known anti-embed)
- * - direct: iframe to real origin (auth / challenge recovery / cookie sites)
- * - proxy: rewrite channel when isolation is needed
+ * - unavailable: do not create an iframe (auth / anti-embed)
+ * - proxy: rewrite channel only (no direct origin iframe)
  */
-export function resolvePageLoadMode(url: string, opts?: { forceDirect?: boolean; forceProxy?: boolean }): PageLoadMode {
+export function resolvePageLoadMode(
+  url: string,
+  opts?: { forceDirect?: boolean; forceProxy?: boolean },
+): PageLoadMode {
   try {
     const u = new URL(url);
     const host = u.hostname;
 
+    // forceDirect is ignored — direct loading removed
     if (opts?.forceProxy) return "proxy";
-    if (opts?.forceDirect || isAuthUrl(url) || isCookieSensitiveHost(host)) return "direct";
 
-    if (isNoEmbedHost(host)) return "unavailable";
+    if (isAuthUrl(url) || isNoEmbedHost(host)) return "unavailable";
 
     return "proxy";
   } catch {
@@ -130,6 +117,9 @@ export function resolvePageLoadMode(url: string, opts?: { forceDirect?: boolean;
 export function noEmbedReason(url: string): string {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");
+    if (isAuthUrl(url) || isAuthHost(host)) {
+      return `${host} is a sign-in or challenge page. DEKA does not load those directly in a frame.`;
+    }
     return `${host} does not allow being shown inside another app. This is the site's security policy — not a DEKA bug.`;
   } catch {
     return "This address cannot be shown inside DEKA. Not a bug — the site blocks embedded browsers.";
