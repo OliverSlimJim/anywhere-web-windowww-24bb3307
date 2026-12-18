@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { CHROME_STORE_ENTRY, DIRECT_PREFIX, FORCE_PREFIX, classify, displayAddress, entryUrl } from "@/lib/browser-routing";
-import { noEmbedReason, resolvePageLoadMode, shouldLoadDirect, type PageLoadMode } from "@/lib/direct-hosts";
+import { noEmbedReason, resolvePageLoadMode, type PageLoadMode } from "@/lib/direct-hosts";
 import { checkNavigationEntry, checkSearchInput } from "@/lib/content-policy";
 import { ENGINES, HOME_ENTRY, resolveInput, toProxyUrl, unwrapNestedProxy, type Engine } from "@/lib/proxy-url";
 import { YouTubePanel, SoundCloudPanel } from "./MediaPanels";
@@ -247,7 +247,6 @@ function BrowserTab({
     view.kind !== "page"
       ? null
       : resolvePageLoadMode(view.url, {
-          forceDirect: current.startsWith(DIRECT_PREFIX) || shouldLoadDirect(view.url),
           forceProxy: current.startsWith(FORCE_PREFIX),
         });
 
@@ -269,13 +268,8 @@ function BrowserTab({
         return;
       }
 
-      let e = entry;
-      if (!e.startsWith(FORCE_PREFIX) && !e.startsWith(DIRECT_PREFIX)) {
-        try {
-          const raw = entryUrl(e);
-          if (/^https?:/i.test(raw) && shouldLoadDirect(raw)) e = DIRECT_PREFIX + raw;
-        } catch { /* ignore */ }
-      }
+      // Normalize legacy direct: entries to plain URLs (direct loading removed)
+      let e = entry.startsWith(DIRECT_PREFIX) ? entry.slice(DIRECT_PREFIX.length) : entry;
       const next = [...stackRef.current.slice(0, idxRef.current + 1), e];
       setStack(next);
       setIdx(next.length - 1);
@@ -353,6 +347,7 @@ function BrowserTab({
       }
 
       if (typeof d.direct === "string" && d.direct) {
+        // Proxy-only: never switch to a direct origin iframe
         try {
           const href = unwrapNestedProxy(d.direct);
           if (!/^https?:/i.test(href)) return;
@@ -362,15 +357,14 @@ function BrowserTab({
             setBlocked({ url: href, detail: policy.message, kind: "policy" });
             return;
           }
-          const mode = resolvePageLoadMode(href, { forceDirect: true });
+          const mode = resolvePageLoadMode(href);
           if (mode === "unavailable") {
             setLoading(false);
             setBlocked({ url: href, detail: noEmbedReason(href), kind: "embed" });
             return;
           }
-          const next = DIRECT_PREFIX + href;
           const copy = [...stackRef.current];
-          copy[idxRef.current] = next;
+          copy[idxRef.current] = href;
           setStack(copy);
           setBlocked(null);
           setLoading(true);
@@ -456,10 +450,10 @@ function BrowserTab({
   }, [loading]);
 
   const showUnavailable = !!blocked || (view.kind === "page" && pageMode === "unavailable");
-  const showFrame = view.kind === "page" && !showUnavailable && (pageMode === "proxy" || pageMode === "direct");
+  const showFrame = view.kind === "page" && !showUnavailable && pageMode === "proxy";
 
   const frameSrc =
-    !showFrame || view.kind !== "page" ? "about:blank" : pageMode === "direct" ? view.url : toProxyUrl(view.url);
+    !showFrame || view.kind !== "page" ? "about:blank" : toProxyUrl(view.url);
 
   return (
     <div className={`flex min-h-0 flex-1 flex-col ${hidden ? "hidden" : ""}`}>
@@ -501,13 +495,6 @@ function BrowserTab({
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
-        {view.kind === "page" && pageMode === "direct" && !showUnavailable && (
-          <div className="border-b border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
-            <strong className="font-semibold">Direct load</strong>
-            <span className="opacity-90"> — Auth, TikTok, or protected page. Not proxied. Still inside DEKA.</span>
-          </div>
-        )}
-
         {loading && showFrame && (
           <div className="absolute inset-0 z-10 grid place-items-center bg-background/80 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
@@ -552,10 +539,10 @@ function BrowserTab({
           <SoundCloudPanel artistUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
         )}
         {view.kind === "tt-home" && !showUnavailable && (
-          <TikTokPanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(DIRECT_PREFIX + url)} />
+          <TikTokPanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
         )}
         {view.kind === "tt-video" && !showUnavailable && (
-          <TikTokPanel videoId={view.id} query="" onOpen={navigate} onFallback={(url) => navigate(DIRECT_PREFIX + url)} />
+          <TikTokPanel videoId={view.id} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
         )}
 
         {showUnavailable && (
