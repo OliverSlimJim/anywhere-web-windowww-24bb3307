@@ -16,6 +16,7 @@ import { noEmbedReason, resolvePageLoadMode, shouldLoadDirect, type PageLoadMode
 import { checkNavigationEntry, checkSearchInput } from "@/lib/content-policy";
 import { ENGINES, HOME_ENTRY, resolveInput, toProxyUrl, unwrapNestedProxy, type Engine } from "@/lib/proxy-url";
 import { YouTubePanel, SoundCloudPanel } from "./MediaPanels";
+import { TikTokPanel } from "./TikTokPanel";
 import "./browser-chrome.css";
 
 type Bookmark = { url: string; title: string };
@@ -197,7 +198,7 @@ function SiteBlockedPanel({
             <>
               <li>• Not a crash or virus warning — the site blocks embedded browsers.</li>
               <li>• DEKA does not bypass Cloudflare, CAPTCHAs, or frame locks.</li>
-              <li>• YouTube / SoundCloud still use built-in panels when possible.</li>
+              <li>• YouTube / SoundCloud / TikTok still use built-in panels when possible.</li>
             </>
           )}
         </ul>
@@ -429,11 +430,13 @@ function BrowserTab({
           ? "YouTube"
           : view.kind === "sc-home" || view.kind === "sc-track" || view.kind === "sc-playlist" || view.kind === "sc-artist"
             ? "SoundCloud"
-            : blocked
-              ? blocked.kind === "policy"
-                ? "Not allowed"
-                : "Blocked"
-              : title || "Loading…";
+            : view.kind === "tt-home" || view.kind === "tt-video"
+              ? "TikTok"
+              : blocked
+                ? blocked.kind === "policy"
+                  ? "Not allowed"
+                  : "Blocked"
+                : title || "Loading…";
 
   useEffect(() => {
     onInfo(tabLabel, current);
@@ -501,7 +504,7 @@ function BrowserTab({
         {view.kind === "page" && pageMode === "direct" && !showUnavailable && (
           <div className="border-b border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-100">
             <strong className="font-semibold">Direct load</strong>
-            <span className="opacity-90"> — Auth or protected page. Not proxied. Still inside DEKA.</span>
+            <span className="opacity-90"> — Auth, TikTok, or protected page. Not proxied. Still inside DEKA.</span>
           </div>
         )}
 
@@ -547,6 +550,12 @@ function BrowserTab({
         )}
         {view.kind === "sc-artist" && !showUnavailable && (
           <SoundCloudPanel artistUrl={view.url} query="" onOpen={navigate} onFallback={(url) => navigate(FORCE_PREFIX + url)} />
+        )}
+        {view.kind === "tt-home" && !showUnavailable && (
+          <TikTokPanel query={view.q} onOpen={navigate} onFallback={(url) => navigate(DIRECT_PREFIX + url)} />
+        )}
+        {view.kind === "tt-video" && !showUnavailable && (
+          <TikTokPanel videoId={view.id} query="" onOpen={navigate} onFallback={(url) => navigate(DIRECT_PREFIX + url)} />
         )}
 
         {showUnavailable && (
