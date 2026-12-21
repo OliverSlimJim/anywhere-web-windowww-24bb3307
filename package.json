@@ -1,7 +1,14 @@
 {
-  "name": "sitebrowser",
-  "version": "0.1.0",
+  "name": "anywhere-deka-browser",
+  "version": "0.2.0",
   "private": true,
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "description": "Marginalia search with isolated Playwright Chromium sessions",
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "playwright install chromium"
+  },
+  "dependencies": {
+    "playwright": "^1.58.2"
+  },
+  "engines": { "node": ">=20" }
 }

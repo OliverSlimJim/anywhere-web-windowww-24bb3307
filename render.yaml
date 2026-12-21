@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: anywhere-marginalia-playwright
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MARGINALIA_API_KEY
+        sync: false
+      - key: BLOCKLIST
+        value: ""
