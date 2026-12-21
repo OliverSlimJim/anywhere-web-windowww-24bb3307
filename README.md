@@ -1,30 +1,22 @@
-# Anywhere Web Windowww
+# Site Viewer
 
-Can we make a browser within a website
+Search + content viewer (from SearchSite-Beta).
 
-It should not directly embed the page in so ad blockers don't mistake it as a ad and block it
+## Run locally
 
-It should not Make a tab within the actual browser, it should load all websites such as sound cloud and YouTube in a capitcha way. It also uses a Pr0xy if possible. it should be free to be searched and make sure to hide the pr0xy from people so they cant steal it.
-
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://anywhere-web-windowww.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/e777c41c-2636-436c-a999-a8d79ca64b09).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+node server.js
 ```
+
+Open http://localhost:3000
+
+## Env vars (optional)
+
+- `MARGINALIA_API_KEY` — defaults to `public`
+- `TAVILY_API_KEY` — enables Tavily as search fallback
+- `PORT` — defaults to 3000
+- `BLOCKLIST` — comma-separated hostnames to block
+
+## Note
+
+This is a simple Node server. It needs a host that can run Node (e.g. Render), not a static frontend-only host.

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Viewer</title>
+<style>
+:root{--bg:#f0f4f8;--chrome:#1a2332;--panel:#ffffff;--ink:#1a2332;--line:#d0dbe5;--acc:#2f6bff;--mute:#5a6f7f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;color:inherit}
+#bar{display:flex;gap:8px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--line);align-items:center}
+#bar .nav{width:36px;height:36px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:18px}
+#bar .nav:hover:not(:disabled){background:#e8eef4}
+#bar .nav:disabled{opacity:.35;cursor:default}
+#go{flex:1;display:flex}
+#q{flex:1;height:38px;padding:0 16px;border:1px solid var(--line);border-radius:19px;background:#fff;font:inherit}
+#q:focus{outline:2px solid var(--acc);outline-offset:1px}
+#view{flex:1;min-height:0;overflow:auto;background:var(--panel)}
+.msg{padding:48px 24px;text-align:center;color:var(--mute)}
+.home{max-width:560px;margin:16vh auto 0;padding:0 20px;text-align:center}
+.home h1{font-size:26px;font-weight:650;margin:0 0 8px}
+.home p{margin:0 0 20px;color:var(--mute)}
+.big{display:flex;gap:8px}
+.big input{flex:1;height:46px;padding:0 18px;border:1px solid var(--line);border-radius:23px;font:inherit}
+.big button{height:46px;padding:0 22px;border:0;border-radius:23px;background:var(--acc);color:#fff;cursor:pointer;font-weight:600}
+.results{max-width:700px;margin:0 auto;padding:24px 20px}
+.r{margin:0 0 24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r a{color:#1a45c4;font-size:18px;text-decoration:none;font-weight:500}
+.r a:hover{text-decoration:underline}
+.r small{display:block;color:#2d7a4f;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r p{margin:4px 0 0;color:#3a4f5c;font-size:14px}
+.article{max-width:720px;margin:0 auto;padding:32px 24px 60px}
+.article .meta{font-size:13px;color:var(--mute);margin-bottom:8px;word-break:break-all}
+.article h1{font-size:26px;font-weight:650;line-height:1.3;margin:0 0 20px}
+.article .body{font-size:16px;line-height:1.7;white-space:pre-wrap;word-wrap:break-word}
+.err{max-width:480px;margin:14vh auto;padding:0 20px;text-align:center}
+.err button{margin-top:12px;padding:9px 18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button class="nav" id="back" title="Back" aria-label="Back">&#8592;</button>
+  <button class="nav" id="home" title="Home" aria-label="Home">&#8962;</button>
+  <form id="go"><input id="q" type="text" placeholder="Search or enter an address" autocomplete="off" aria-label="Search"></form>
+</div>
+<div id="view"></div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let hist = [{ k: 'home' }];
+let i = 0;
+let loading = false;
+
+function looksLikeUrl(s) {
+  return /^https?:\/\//i.test(s) || /^[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(s);
+}
+
+function submit(text) {
+  text = text.trim();
+  if (!text) return;
+  if (looksLikeUrl(text)) visit('page', /^https?:\/\//i.test(text) ? text : 'https://' + text);
+  else visit('search', text);
+}
+
+async function api(p) {
+  let r, j;
+  try {
+    r = await fetch(p);
+    j = await r.json();
+  } catch {
+    throw new Error('Cannot reach the server. Make sure it is running.');
+  }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+
+async function visit(kind, arg, replace = false) {
+  loading = true;
+  draw();
+  let e;
+  try {
+    if (kind === 'page') {
+      const data = await api('/api/page?url=' + encodeURIComponent(arg));
+      e = { k: 'page', ...data };
+    } else {
+      const data = await api('/api/search?q=' + encodeURIComponent(arg));
+      e = { k: 'search', q: arg, ...data };
+    }
+  } catch (err) {
+    e = { k: 'error', msg: err.message, kind, arg };
+  }
+  loading = false;
+  if (replace) hist[i] = e;
+  else {
+    hist = hist.slice(0, i + 1);
+    hist.push(e);
+    i = hist.length - 1;
+  }
+  draw();
+}
+
+function step(d) {
+  const n = i + d;
+  if (n < 0 || n >= hist.length) return;
+  i = n;
+  draw();
+}
+
+function draw() {
+  const e = hist[i];
+  $('#back').disabled = i === 0;
+  $('#q').value = e.k === 'page' ? e.url : e.k === 'search' ? e.q : '';
+
+  const v = $('#view');
+  v.innerHTML = '';
+
+  if (loading) {
+    v.innerHTML = '<p class="msg">Loading&hellip;</p>';
+    return;
+  }
+
+  if (e.k === 'page') {
+    v.innerHTML = `
+      <div class="article">
+        <div class="meta">${esc(e.url)}</div>
+        <h1>${esc(e.title)}</h1>
+        <div class="body">${esc(e.text || 'No readable content found.')}</div>
+      </div>`;
+  } else if (e.k === 'search') {
+    if (!e.results || !e.results.length) {
+      v.innerHTML = '<p class="msg">No results. Try different words.</p>';
+    } else {
+      v.innerHTML = '<div class="results">' + e.results.map(r =>
+        `<div class="r">
+          <a href="#" data-url="${esc(r.url)}">${esc(r.title)}</a>
+          <small>${esc(r.url)}</small>
+          <p>${esc(r.snippet)}</p>
+        </div>`
+      ).join('') + '</div>';
+    }
+  } else if (e.k === 'error') {
+    v.innerHTML = `<div class="err"><h2>Can't open this</h2><p>${esc(e.msg)}</p><button data-retry>Try again</button></div>`;
+  } else {
+    v.innerHTML = `
+      <div class="home">
+        <h1>Site Viewer</h1>
+        <p>Search the web and read pages in a clean view.</p>
+        <form class="big" id="hf">
+          <input id="hq" placeholder="Search or enter an address" aria-label="Search">
+          <button>Search</button>
+        </form>
+      </div>`;
+    $('#hf').onsubmit = ev => { ev.preventDefault(); submit($('#hq').value); };
+  }
+}
+
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-url]');
+  if (a) { ev.preventDefault(); return visit('page', a.dataset.url); }
+  if (ev.target.closest('[data-retry]')) {
+    const e = hist[i];
+    visit(e.kind, e.arg, true);
+  }
+});
+
+$('#go').onsubmit = ev => { ev.preventDefault(); submit($('#q').value); };
+$('#back').onclick = () => step(-1);
+$('#home').onclick = () => {
+  hist = hist.slice(0, i + 1);
+  hist.push({ k: 'home' });
+  i++;
+  draw();
+};
+
+draw();
+</script>
+</body>
+</html>
